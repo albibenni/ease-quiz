@@ -121,3 +121,16 @@ button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+main[data-theme="dark"] button:focus-visible,
+main[data-theme="dark"] input:focus-visible,
+main[data-theme="dark"] select:focus-visible,
+main[data-theme="dark"] textarea:focus-visible {
+  outline-color: #93c5fd;
+}

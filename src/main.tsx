@@ -25,6 +25,11 @@ const translations = {
     theme: "Theme",
     light: "Light",
     dark: "Dark",
+    checking: "Checking agy…",
+    unavailable: "agy is not available",
+    ghosttyMissing: "Ghostty is not installed",
+    ready: "agy is ready",
+    needsSignIn: "agy needs sign-in",
     refresh: "Refresh",
     signIn: "Sign in with agy",
     skill: "Skill",
@@ -54,6 +59,11 @@ const translations = {
     theme: "Tema",
     light: "Chiaro",
     dark: "Scuro",
+    checking: "Verifica di agy…",
+    unavailable: "agy non è disponibile",
+    ghosttyMissing: "Ghostty non è installato",
+    ready: "agy è pronto",
+    needsSignIn: "agy richiede l’accesso",
     refresh: "Aggiorna",
     signIn: "Accedi con agy",
     skill: "Skill",
@@ -84,7 +94,8 @@ function App() {
   const [settings, setSettings] = useState<Settings>(defaultSettings);
   const [skills, setSkills] = useState<string[]>([]);
   const [prompt, setPrompt] = useState("Do 10 quiz questions");
-  const [status, setStatus] = useState("Checking agy…");
+  const [status, setStatus] = useState<string>(translations.en.checking);
+  const [needsSignIn, setNeedsSignIn] = useState(false);
   const t = translations[settings.language];
   const command = useMemo(() => {
     const oneLinePrompt = prompt.replace(/[\r\n]+/g, " ").trim();
@@ -107,6 +118,7 @@ function App() {
       skills: string[];
     }>("agy_status");
     setSkills(result.skills);
+    setNeedsSignIn(result.ghostty_available && !result.authenticated);
     setSettings((current) => ({
       ...current,
       selectedSkill: result.skills.includes(current.selectedSkill)
@@ -115,15 +127,15 @@ function App() {
     }));
     setStatus(
       !result.ghostty_available
-        ? "Ghostty is not installed"
+        ? t.ghosttyMissing
         : result.authenticated
-          ? "agy is ready"
-          : "agy needs sign-in",
+          ? t.ready
+          : t.needsSignIn,
     );
-  }, []);
+  }, [t]);
   useEffect(() => {
-    void refresh().catch(() => setStatus("agy is not available"));
-  }, [refresh]);
+    void refresh().catch(() => setStatus(t.unavailable));
+  }, [refresh, t.unavailable]);
   useEffect(() => {
     const saved = window.localStorage.getItem("ease-quiz-settings");
     if (saved) {
@@ -137,6 +149,9 @@ function App() {
   useEffect(() => {
     window.localStorage.setItem("ease-quiz-settings", JSON.stringify(settings));
   }, [settings]);
+  useEffect(() => {
+    document.documentElement.lang = settings.language;
+  }, [settings.language]);
   async function chooseFolder() {
     const folder = await open({ directory: true, multiple: false });
     if (typeof folder === "string")
@@ -198,10 +213,10 @@ function App() {
           <option value="dark">{t.dark}</option>
         </select>
       </label>
-      <section>
+      <section aria-live="polite" aria-atomic="true" role="status">
         <strong>Status: {status}</strong>
         <button onClick={() => void refresh()}>{t.refresh}</button>
-        {status.includes("sign-in") && (
+        {needsSignIn && (
           <button onClick={() => void run(true)}>{t.signIn}</button>
         )}
       </section>
