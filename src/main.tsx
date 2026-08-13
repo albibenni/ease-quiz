@@ -23,6 +23,7 @@ function App() {
   const [prompt, setPrompt] = useState("Do 10 quiz questions");
   const [status, setStatus] = useState("Checking agy…");
   const command = useMemo(() => {
+    const oneLinePrompt = prompt.replace(/[\r\n]+/g, " ").trim();
     const dir = settings.outputDirectory
       ? ` --add-dir ${shellQuote(settings.outputDirectory)}`
       : "";
@@ -30,9 +31,9 @@ function App() {
       ? ` --add-dir ${shellQuote(parentDirectory(settings.sourceFile))}`
       : "";
     const sourceInstruction = settings.sourceFile
-      ? `\n\nUse this selected source file as context: ${settings.sourceFile}`
+      ? ` Use this selected source file as context: ${settings.sourceFile}`
       : "";
-    return `agy${dir}${sourceDirectory} --prompt ${shellQuote(`/${settings.selectedSkill} ${prompt}${sourceInstruction}`)}`;
+    return `agy${dir}${sourceDirectory} --prompt ${shellQuote(`/${settings.selectedSkill} ${oneLinePrompt}${sourceInstruction}`)}`;
   }, [prompt, settings]);
 
   const refresh = useCallback(async () => {
