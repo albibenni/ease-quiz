@@ -79,6 +79,7 @@ main[data-theme="dark"] code {
   color: #e2e8f0;
   border-color: #475569;
   background: #0f172a;
+  color-scheme: dark;
 }
 main[data-theme="dark"] input::placeholder,
 main[data-theme="dark"] textarea::placeholder {
@@ -107,6 +108,13 @@ main[data-theme="dark"] button {
   color: #e2e8f0;
   background: #334155;
 }
+main[data-theme="dark"] button:hover:not(:disabled) {
+  background: #475569;
+}
+main[data-theme="dark"] select option {
+  color: #e2e8f0;
+  background: #0f172a;
+}
 .run {
   width: 100%;
   margin-top: 28px;
@@ -116,6 +124,9 @@ main[data-theme="dark"] button {
 }
 main[data-theme="dark"] .run {
   background: #3b82f6;
+}
+main[data-theme="dark"] .run:hover:not(:disabled) {
+  background: #2563eb;
 }
 button:disabled {
   opacity: 0.5;
