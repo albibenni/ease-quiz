@@ -1,0 +1,6 @@
+set -eu
+
+echo "Running pre-commit checks..."
+pnpm exec tsc --noEmit
+pnpm lint
+echo "Pre-commit checks passed!"

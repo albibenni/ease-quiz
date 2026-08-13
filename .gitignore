@@ -32,4 +32,5 @@ coverage
 aur/*
 !aur/PKGBUILD
 **/target/
+src-tauri/gen/
 src-tauri/obsidian-folder-picker/Cargo.lock
