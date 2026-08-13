@@ -1,6 +1,6 @@
 # Ease Quiz
 
-A macOS Tauri wrapper for `agy` and Ghostty. Select a skill, describe the quiz in plain language, choose an output directory, and launch the resulting `agy --add-dir <directory> --prompt "/<skill> <request>"` command in Ghostty.
+A Tauri wrapper for `agy` and Ghostty. Select a skill, describe the quiz in plain language, choose an output directory, and launch the resulting `agy --add-dir <directory> --prompt "/<skill> <request>"` command in Ghostty.
 
 ## Start
 
@@ -9,15 +9,35 @@ pnpm install
 pnpm tauri dev
 ```
 
-`agy` and Ghostty must already be installed. If authentication is required, use **Sign in with agy** to open its normal interactive flow in Ghostty.
+`agy` and Ghostty must already be installed. Linux runs Ghostty with `/bin/bash`; macOS uses `/bin/zsh`. If authentication is required, use **Sign in with agy** to open its normal interactive flow in Ghostty.
 
-## Local macOS tools
+## Local build tools
 
 ```sh
 make install  # install locked dependencies
 make check    # frontend build + Rust check
 make dev      # run the app
+make arch     # create a local Arch package with makepkg
+make arch-install # create it and install it with pacman
+make linux    # generate .deb and AppImage bundles on Linux
 make macos    # generate .app and .dmg under src-tauri/target/release/bundle/
+```
+
+## Arch Linux / AUR-style package
+
+The project includes [aur/PKGBUILD](aur/PKGBUILD) for a local, AUR-style
+package. `make arch` packages the current local checkout (including uncommitted
+changes) without installing it. `make arch-install` also installs build
+dependencies and the resulting package through `pacman`. The package is in
+`aur/`.
+
+`ghostty` and `agy` are optional runtime dependencies: Ease Quiz starts, but
+needs both to launch quiz-generation requests.
+
+Install the build prerequisites once:
+
+```sh
+sudo pacman -S --needed base-devel rust nodejs pnpm
 ```
 
 ## Git flow and releases

@@ -21,6 +21,11 @@ header p,
 .hint {
   color: #64748b;
 }
+.optional {
+  color: #64748b;
+  font-size: 0.875em;
+  font-weight: 400;
+}
 section,
 .row {
   display: flex;

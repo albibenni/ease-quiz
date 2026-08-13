@@ -3,12 +3,19 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import "./styles.css";
 
-type Settings = { outputDirectory: string; selectedSkill: string };
+type Settings = {
+  outputDirectory: string;
+  selectedSkill: string;
+  sourceFile: string;
+};
 const defaultSettings: Settings = {
   outputDirectory: "",
   selectedSkill: "quiz-master",
+  sourceFile: "",
 };
 const shellQuote = (value: string) => `'${value.replace(/'/g, `'"'"'`)}'`;
+const parentDirectory = (path: string) =>
+  path.slice(0, Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")));
 
 function App() {
   const [settings, setSettings] = useState<Settings>(defaultSettings);
@@ -19,13 +26,21 @@ function App() {
     const dir = settings.outputDirectory
       ? ` --add-dir ${shellQuote(settings.outputDirectory)}`
       : "";
-    return `agy${dir} --prompt ${shellQuote(`/${settings.selectedSkill} ${prompt}`)}`;
+    const sourceDirectory = settings.sourceFile
+      ? ` --add-dir ${shellQuote(parentDirectory(settings.sourceFile))}`
+      : "";
+    const sourceInstruction = settings.sourceFile
+      ? `\n\nUse this selected source file as context: ${settings.sourceFile}`
+      : "";
+    return `agy${dir}${sourceDirectory} --prompt ${shellQuote(`/${settings.selectedSkill} ${prompt}${sourceInstruction}`)}`;
   }, [prompt, settings]);
 
   const refresh = useCallback(async () => {
-    const result = await invoke<{ authenticated: boolean; skills: string[] }>(
-      "agy_status",
-    );
+    const result = await invoke<{
+      authenticated: boolean;
+      ghostty_available: boolean;
+      skills: string[];
+    }>("agy_status");
     setSkills(result.skills);
     setSettings((current) => ({
       ...current,
@@ -33,7 +48,13 @@ function App() {
         ? current.selectedSkill
         : result.skills[0] || "quiz-master",
     }));
-    setStatus(result.authenticated ? "agy is ready" : "agy needs sign-in");
+    setStatus(
+      !result.ghostty_available
+        ? "Ghostty is not installed"
+        : result.authenticated
+          ? "agy is ready"
+          : "agy needs sign-in",
+    );
   }, []);
   useEffect(() => {
     void refresh().catch(() => setStatus("agy is not available"));
@@ -56,13 +77,25 @@ function App() {
     if (typeof folder === "string")
       setSettings((s) => ({ ...s, outputDirectory: folder }));
   }
+  async function chooseSourceFile() {
+    const file = await open({ directory: false, multiple: false });
+    if (typeof file === "string") {
+      setSettings((current) => ({ ...current, sourceFile: file }));
+    }
+  }
   async function run(login = false) {
-    await invoke("run_in_ghostty", { command: login ? "agy" : command });
-    setStatus(
-      login
-        ? "Ghostty opened—finish signing in, then refresh."
-        : "Ghostty opened with your request.",
-    );
+    try {
+      setStatus(login ? "Opening Ghostty for agy login…" : "Opening Ghostty…");
+      await invoke("run_in_ghostty", { command: login ? "agy" : command });
+      setStatus(
+        login
+          ? "Ghostty opened—finish signing in, then refresh."
+          : "Ghostty opened with your request.",
+      );
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      setStatus(`Could not open Ghostty: ${detail}`);
+    }
   }
   return (
     <main>
@@ -110,6 +143,27 @@ function App() {
         </div>
       </label>
       <label>
+        Source file <span className="optional">(optional)</span>
+        <div className="row">
+          <input
+            value={settings.sourceFile}
+            readOnly
+            placeholder="Select a file for agy to use as context"
+          />
+          <button onClick={() => void chooseSourceFile()}>Choose…</button>
+          {settings.sourceFile && (
+            <button
+              aria-label="Clear source file"
+              onClick={() =>
+                setSettings((current) => ({ ...current, sourceFile: "" }))
+              }
+            >
+              Clear
+            </button>
+          )}
+        </div>
+      </label>
+      <label>
         Command preview<code>{command}</code>
       </label>
       <button
@@ -122,9 +176,9 @@ function App() {
         Run in Ghostty
       </button>
       <p className="hint">
-        The selected directory is passed to agy as its workspace. The chosen
-        skill receives your plain-language request and writes its Markdown
-        output there.
+        The output folder and, when selected, the source file’s folder are
+        passed to agy as workspaces. The chosen skill receives the source file
+        path as context and writes its Markdown output to the output folder.
       </p>
     </main>
   );

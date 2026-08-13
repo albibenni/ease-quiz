@@ -23,7 +23,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Build macOS app and disk image
-        run: pnpm tauri build -- --bundles app,dmg
+        run: pnpm exec tauri build
       - name: Upload release assets
         uses: softprops/action-gh-release@v2
         with:

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Ease Quiz
+Comment=Generate quizzes with agy and Ghostty
+Exec=ease-quiz
+Icon=ease-quiz
+Terminal=false
+Categories=Education;Utility;
+Keywords=quiz;learning;agy;Ghostty;

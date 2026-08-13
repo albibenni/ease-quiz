@@ -1,0 +1,37 @@
+# Maintainer: Albibenni
+pkgname=ease-quiz
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="A friendly desktop wrapper for agy quiz skills and Ghostty"
+arch=('x86_64')
+url="https://github.com/albibenni/ease-quiz"
+license=('custom')
+depends=(
+  'gtk3'
+  'webkit2gtk-4.1'
+  'libayatana-appindicator'
+  'librsvg'
+)
+makedepends=('cargo' 'nodejs' 'pnpm')
+optdepends=(
+  'ghostty: run generated agy commands in Ghostty'
+  'agy: generate quizzes through selected skills'
+)
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+  pnpm install --frozen-lockfile
+  pnpm exec tauri build --no-bundle
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+  install -Dm755 "src-tauri/target/release/ease-quiz" \
+    "${pkgdir}/usr/bin/ease-quiz"
+  install -Dm644 "packaging/ease-quiz.desktop" \
+    "${pkgdir}/usr/share/applications/ease-quiz.desktop"
+  install -Dm644 "src-tauri/icons/icon.png" \
+    "${pkgdir}/usr/share/icons/hicolor/512x512/apps/ease-quiz.png"
+}
