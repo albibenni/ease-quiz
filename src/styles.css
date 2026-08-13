@@ -5,6 +5,7 @@
 }
 body {
   margin: 0;
+  background: #f8fafc;
 }
 main {
   max-width: 720px;
@@ -14,12 +15,25 @@ main {
   border-radius: 16px;
   box-shadow: 0 10px 35px #0f172a16;
 }
+main[data-theme="dark"] {
+  color: #e2e8f0;
+  background: #172033;
+  box-shadow: 0 10px 35px #02061766;
+}
+body:has(main[data-theme="dark"]) {
+  background: #0f172a;
+}
 h1 {
   margin: 0;
 }
 header p,
 .hint {
   color: #64748b;
+}
+main[data-theme="dark"] header p,
+main[data-theme="dark"] .hint,
+main[data-theme="dark"] .optional {
+  color: #a5b4cf;
 }
 .optional {
   color: #64748b;
@@ -38,6 +52,9 @@ section {
   background: #eff6ff;
   border-radius: 8px;
 }
+main[data-theme="dark"] section {
+  background: #24344f;
+}
 label {
   display: block;
   font-weight: 600;
@@ -54,6 +71,18 @@ code {
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   font: inherit;
+}
+main[data-theme="dark"] input,
+main[data-theme="dark"] select,
+main[data-theme="dark"] textarea,
+main[data-theme="dark"] code {
+  color: #e2e8f0;
+  border-color: #475569;
+  background: #0f172a;
+}
+main[data-theme="dark"] input::placeholder,
+main[data-theme="dark"] textarea::placeholder {
+  color: #94a3b8;
 }
 textarea {
   min-height: 100px;
@@ -74,12 +103,19 @@ button {
   background: #e2e8f0;
   white-space: nowrap;
 }
+main[data-theme="dark"] button {
+  color: #e2e8f0;
+  background: #334155;
+}
 .run {
   width: 100%;
   margin-top: 28px;
   background: #2563eb;
   color: white;
   padding: 14px;
+}
+main[data-theme="dark"] .run {
+  background: #3b82f6;
 }
 button:disabled {
   opacity: 0.5;

@@ -4,15 +4,78 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import "./styles.css";
 
 type Settings = {
+  language: "en" | "it";
+  theme: "light" | "dark";
   outputDirectory: string;
   selectedSkill: string;
   sourceFile: string;
 };
 const defaultSettings: Settings = {
+  language: "en",
+  theme: "light",
   outputDirectory: "",
   selectedSkill: "quiz-master",
   sourceFile: "",
 };
+const translations = {
+  en: {
+    title: "Ease Quiz",
+    subtitle: "Generate learning material without terminal syntax.",
+    language: "Language",
+    theme: "Theme",
+    light: "Light",
+    dark: "Dark",
+    refresh: "Refresh",
+    signIn: "Sign in with agy",
+    skill: "Skill",
+    request: "What should agy create?",
+    requestPlaceholder: "e.g. Do 10 quiz questions about neuroscience",
+    outputDirectory: "Output directory",
+    outputPlaceholder: "Choose where the .md files should go",
+    sourceFile: "Source file",
+    sourcePlaceholder: "Select a file for agy to use as context",
+    choose: "Choose…",
+    clear: "Clear",
+    commandPreview: "Command preview",
+    run: "Run in Ghostty",
+    hint: "The output folder and the source file’s folder are passed to agy as workspaces. The chosen skill receives the source file path as context and writes its Markdown output to the output folder.",
+    chooseSource: "Choose a source file before running agy.",
+    openingLogin: "Opening Ghostty for agy login…",
+    opening: "Opening Ghostty…",
+    loginOpened: "Ghostty opened—finish signing in, then refresh.",
+    requestOpened: "Ghostty opened with your request.",
+    openFailed: "Could not open Ghostty",
+  },
+  it: {
+    title: "Ease Quiz",
+    subtitle:
+      "Genera materiale di studio senza usare la sintassi del terminale.",
+    language: "Lingua",
+    theme: "Tema",
+    light: "Chiaro",
+    dark: "Scuro",
+    refresh: "Aggiorna",
+    signIn: "Accedi con agy",
+    skill: "Skill",
+    request: "Cosa deve creare agy?",
+    requestPlaceholder: "ad es. Crea 10 domande di quiz sulle neuroscienze",
+    outputDirectory: "Cartella di output",
+    outputPlaceholder: "Scegli dove salvare i file .md",
+    sourceFile: "File sorgente",
+    sourcePlaceholder: "Seleziona un file da usare come contesto per agy",
+    choose: "Scegli…",
+    clear: "Cancella",
+    commandPreview: "Anteprima del comando",
+    run: "Esegui in Ghostty",
+    hint: "La cartella di output e quella del file sorgente vengono passate ad agy come spazi di lavoro. La skill scelta riceve il percorso del file sorgente come contesto e scrive l’output Markdown nella cartella di output.",
+    chooseSource: "Scegli un file sorgente prima di eseguire agy.",
+    openingLogin: "Apertura di Ghostty per l’accesso ad agy…",
+    opening: "Apertura di Ghostty…",
+    loginOpened: "Ghostty è aperto: completa l’accesso, quindi aggiorna.",
+    requestOpened: "Ghostty è aperto con la tua richiesta.",
+    openFailed: "Impossibile aprire Ghostty",
+  },
+} as const;
 const shellQuote = (value: string) => `'${value.replace(/'/g, `'"'"'`)}'`;
 const parentDirectory = (path: string) =>
   path.slice(0, Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")));
@@ -22,6 +85,7 @@ function App() {
   const [skills, setSkills] = useState<string[]>([]);
   const [prompt, setPrompt] = useState("Do 10 quiz questions");
   const [status, setStatus] = useState("Checking agy…");
+  const t = translations[settings.language];
   const command = useMemo(() => {
     const oneLinePrompt = prompt.replace(/[\r\n]+/g, " ").trim();
     const dir = settings.outputDirectory
@@ -85,34 +149,64 @@ function App() {
     }
   }
   async function run(login = false) {
+    if (!login && !settings.sourceFile) {
+      setStatus(t.chooseSource);
+      return;
+    }
     try {
-      setStatus(login ? "Opening Ghostty for agy login…" : "Opening Ghostty…");
+      setStatus(login ? t.openingLogin : t.opening);
       await invoke("run_in_ghostty", { command: login ? "agy" : command });
-      setStatus(
-        login
-          ? "Ghostty opened—finish signing in, then refresh."
-          : "Ghostty opened with your request.",
-      );
+      setStatus(login ? t.loginOpened : t.requestOpened);
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
-      setStatus(`Could not open Ghostty: ${detail}`);
+      setStatus(`${t.openFailed}: ${detail}`);
     }
   }
   return (
-    <main>
+    <main data-theme={settings.theme}>
       <header>
-        <h1>Ease Quiz</h1>
-        <p>Generate learning material without terminal syntax.</p>
+        <h1>{t.title}</h1>
+        <p>{t.subtitle}</p>
       </header>
+      <label>
+        {t.language}
+        <select
+          value={settings.language}
+          onChange={(event) =>
+            setSettings((current) => ({
+              ...current,
+              language: event.target.value as Settings["language"],
+            }))
+          }
+        >
+          <option value="en">English</option>
+          <option value="it">Italiano</option>
+        </select>
+      </label>
+      <label>
+        {t.theme}
+        <select
+          value={settings.theme}
+          onChange={(event) =>
+            setSettings((current) => ({
+              ...current,
+              theme: event.target.value as Settings["theme"],
+            }))
+          }
+        >
+          <option value="light">{t.light}</option>
+          <option value="dark">{t.dark}</option>
+        </select>
+      </label>
       <section>
         <strong>Status: {status}</strong>
-        <button onClick={() => void refresh()}>Refresh</button>
+        <button onClick={() => void refresh()}>{t.refresh}</button>
         {status.includes("sign-in") && (
-          <button onClick={() => void run(true)}>Sign in with agy</button>
+          <button onClick={() => void run(true)}>{t.signIn}</button>
         )}
       </section>
       <label>
-        Skill
+        {t.skill}
         <select
           value={settings.selectedSkill}
           onChange={(e) =>
@@ -125,62 +219,62 @@ function App() {
         </select>
       </label>
       <label>
-        What should agy create?
+        {t.request}
         <textarea
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
-          placeholder="e.g. Do 10 quiz questions about neuroscience"
+          placeholder={t.requestPlaceholder}
         />
       </label>
       <label>
-        Output directory
+        {t.outputDirectory}
         <div className="row">
           <input
             value={settings.outputDirectory}
             readOnly
-            placeholder="Choose where the .md files should go"
+            placeholder={t.outputPlaceholder}
           />
-          <button onClick={() => void chooseFolder()}>Choose…</button>
+          <button onClick={() => void chooseFolder()}>{t.choose}</button>
         </div>
       </label>
       <label>
-        Source file <span className="optional">(optional)</span>
+        {t.sourceFile}
         <div className="row">
           <input
             value={settings.sourceFile}
             readOnly
-            placeholder="Select a file for agy to use as context"
+            placeholder={t.sourcePlaceholder}
           />
-          <button onClick={() => void chooseSourceFile()}>Choose…</button>
+          <button onClick={() => void chooseSourceFile()}>{t.choose}</button>
           {settings.sourceFile && (
             <button
-              aria-label="Clear source file"
+              aria-label={t.clear}
               onClick={() =>
                 setSettings((current) => ({ ...current, sourceFile: "" }))
               }
             >
-              Clear
+              {t.clear}
             </button>
           )}
         </div>
       </label>
       <label>
-        Command preview<code>{command}</code>
+        {t.commandPreview}
+        <code>{command}</code>
       </label>
       <button
         className="run"
         disabled={
-          !settings.outputDirectory || !prompt.trim() || !settings.selectedSkill
+          !settings.outputDirectory ||
+          !settings.sourceFile ||
+          !prompt.trim() ||
+          !settings.selectedSkill
         }
         onClick={() => void run()}
       >
-        Run in Ghostty
+        {t.run}
       </button>
-      <p className="hint">
-        The output folder and, when selected, the source file’s folder are
-        passed to agy as workspaces. The chosen skill receives the source file
-        path as context and writes its Markdown output to the output folder.
-      </p>
+      <p className="hint">{t.hint}</p>
     </main>
   );
 }
