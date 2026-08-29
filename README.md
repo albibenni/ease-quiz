@@ -1,6 +1,6 @@
 # Ease Quiz
 
-A Tauri wrapper for `agy` and Ghostty. Select a skill, describe the quiz in plain language, choose an output directory, and launch the resulting `agy --add-dir <directory> --prompt "/<skill> <request>"` command in Ghostty.
+A Tauri wrapper for `agy`, Codex, and Ghostty. Select an AI tool and skill, describe the quiz in plain language, choose an output directory, and launch the resulting command in Ghostty.
 
 ## Start
 
@@ -9,7 +9,7 @@ pnpm install
 pnpm tauri dev
 ```
 
-`agy` and Ghostty must already be installed. Linux runs Ghostty with `/bin/bash`; macOS uses `/bin/zsh`. If authentication is required, use **Sign in with agy** to open its normal interactive flow in Ghostty.
+The selected AI tool (`agy` or the Codex CLI) and Ghostty must already be installed. Linux runs Ghostty with `/bin/bash`; macOS uses `/bin/zsh`. If authentication is required, use the matching **Sign in** action to open its normal interactive flow in Ghostty.
 
 ## Local build tools
 

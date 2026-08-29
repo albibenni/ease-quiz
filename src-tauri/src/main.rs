@@ -4,9 +4,12 @@ use std::process::Command;
 
 #[derive(Serialize)]
 struct AgyStatus {
+    agy_available: bool,
     authenticated: bool,
     ghostty_available: bool,
     skills: Vec<String>,
+    codex_available: bool,
+    codex_authenticated: bool,
 }
 
 fn augmented_path() -> String {
@@ -33,8 +36,15 @@ fn command_for_terminal(command: &str) -> String {
     )
 }
 
+fn is_supported_command(command: &str) -> bool {
+    command == "agy"
+        || command.starts_with("agy ")
+        || command == "codex login"
+        || command.starts_with("codex exec ")
+}
+
 #[tauri::command]
-fn agy_status() -> Result<AgyStatus, String> {
+fn engine_status() -> Result<AgyStatus, String> {
     let available = shell("command -v agy >/dev/null 2>&1")
         .status()
         .map_err(|error| error.to_string())?
@@ -49,13 +59,15 @@ fn agy_status() -> Result<AgyStatus, String> {
         .status()
         .map(|status| status.success())
         .unwrap_or(false);
-    if !available {
-        return Ok(AgyStatus {
-            authenticated: false,
-            ghostty_available,
-            skills: vec![],
-        });
-    }
+    let codex_available = shell("command -v codex >/dev/null 2>&1")
+        .status()
+        .map(|status| status.success())
+        .unwrap_or(false);
+    let codex_authenticated = codex_available
+        && shell("codex login status >/dev/null 2>&1")
+            .status()
+            .map(|status| status.success())
+            .unwrap_or(false);
     // agy discovers skills from the same locations as an interactive session.
     let skills = shell("find .agents ~/.agents ~/.gemini ~/.codex/skills -type f -name SKILL.md -exec dirname {} \\; 2>/dev/null | xargs -n1 basename | sort -u")
         .output().map_err(|error| error.to_string())?;
@@ -64,24 +76,28 @@ fn agy_status() -> Result<AgyStatus, String> {
         .map(String::from)
         .collect();
     // `agy agents` exits successfully only after its configured session/auth services can start.
-    let authenticated = shell("agy agents >/dev/null 2>&1")
-        .status()
-        .map(|s| s.success())
-        .unwrap_or(false);
+    let authenticated = available
+        && shell("agy agents >/dev/null 2>&1")
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
     Ok(AgyStatus {
+        agy_available: available,
         authenticated,
         ghostty_available,
         skills: list,
+        codex_available,
+        codex_authenticated,
     })
 }
 
 #[tauri::command]
 fn run_in_ghostty(command: String) -> Result<(), String> {
-    if (command != "agy" && !command.starts_with("agy "))
+    if !is_supported_command(&command)
         || command.contains('\n')
         || command.contains('\r')
     {
-        return Err("Only a single agy command can be opened".into());
+        return Err("Only a single supported AI command can be opened".into());
     }
     let terminal_command = command_for_terminal(&command);
 
@@ -117,10 +133,23 @@ fn run_in_ghostty(command: String) -> Result<(), String> {
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::is_supported_command;
+
+    #[test]
+    fn accepts_only_supported_ai_engine_commands() {
+        assert!(is_supported_command("agy --prompt 'Create a quiz'"));
+        assert!(is_supported_command("codex exec 'Create a quiz'"));
+        assert!(is_supported_command("codex login"));
+        assert!(!is_supported_command("rm -rf /"));
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![agy_status, run_in_ghostty])
+        .invoke_handler(tauri::generate_handler![engine_status, run_in_ghostty])
         .run(tauri::generate_context!())
         .expect("error while running Ease Quiz");
 }
