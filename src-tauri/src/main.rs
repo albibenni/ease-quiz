@@ -6,7 +6,7 @@ use std::process::Command;
 struct AgyStatus {
     agy_available: bool,
     authenticated: bool,
-    ghostty_available: bool,
+    terminal_available: bool,
     skills: Vec<String>,
     codex_available: bool,
     codex_authenticated: bool,
@@ -43,6 +43,14 @@ fn is_supported_command(command: &str) -> bool {
         || command.starts_with("codex exec ")
 }
 
+#[cfg(target_os = "macos")]
+fn terminal_script(command: &str) -> String {
+    let escaped_command = command.replace('\\', "\\\\").replace('"', "\\\"");
+    format!(
+        "tell application \"Terminal\"\nactivate\ndo script \"{escaped_command}\"\nend tell"
+    )
+}
+
 #[tauri::command]
 fn engine_status() -> Result<AgyStatus, String> {
     let available = shell("command -v agy >/dev/null 2>&1")
@@ -50,12 +58,12 @@ fn engine_status() -> Result<AgyStatus, String> {
         .map_err(|error| error.to_string())?
         .success();
     #[cfg(target_os = "macos")]
-    let ghostty_available = shell("test -d /Applications/Ghostty.app")
+    let terminal_available = shell("test -d /System/Applications/Utilities/Terminal.app || test -d /Applications/Utilities/Terminal.app")
         .status()
         .map(|status| status.success())
         .unwrap_or(false);
     #[cfg(not(target_os = "macos"))]
-    let ghostty_available = shell("command -v ghostty >/dev/null 2>&1")
+    let terminal_available = shell("command -v x-terminal-emulator >/dev/null 2>&1")
         .status()
         .map(|status| status.success())
         .unwrap_or(false);
@@ -84,7 +92,7 @@ fn engine_status() -> Result<AgyStatus, String> {
     Ok(AgyStatus {
         agy_available: available,
         authenticated,
-        ghostty_available,
+        terminal_available,
         skills: list,
         codex_available,
         codex_authenticated,
@@ -92,7 +100,7 @@ fn engine_status() -> Result<AgyStatus, String> {
 }
 
 #[tauri::command]
-fn run_in_ghostty(command: String) -> Result<(), String> {
+fn run_in_terminal(command: String) -> Result<(), String> {
     if !is_supported_command(&command)
         || command.contains('\n')
         || command.contains('\r')
@@ -103,32 +111,25 @@ fn run_in_ghostty(command: String) -> Result<(), String> {
 
     #[cfg(target_os = "macos")]
     {
-        let status = Command::new("open")
-            .args([
-                "-na",
-                "Ghostty",
-                "--args",
-                "-e",
-                "/bin/zsh",
-                "-lc",
-                &terminal_command,
-            ])
+        let script = terminal_script(&terminal_command);
+        let status = Command::new("osascript")
+            .args(["-e", &script])
             .status()
-            .map_err(|error| format!("Could not open Ghostty: {error}"))?;
+            .map_err(|error| format!("Could not open Terminal: {error}"))?;
 
         if status.success() {
             return Ok(());
         }
-        return Err("Ghostty could not be opened".into());
+        return Err("Terminal could not be opened".into());
     }
 
     #[cfg(not(target_os = "macos"))]
     {
-        Command::new("ghostty")
+        Command::new("x-terminal-emulator")
             .env("PATH", augmented_path())
             .args(["-e", "/bin/bash", "-lc", &terminal_command])
             .spawn()
-            .map_err(|error| format!("Could not open Ghostty: {error}"))?;
+            .map_err(|error| format!("Could not open the terminal: {error}"))?;
         Ok(())
     }
 }
@@ -137,6 +138,9 @@ fn run_in_ghostty(command: String) -> Result<(), String> {
 mod tests {
     use super::is_supported_command;
 
+    #[cfg(target_os = "macos")]
+    use super::terminal_script;
+
     #[test]
     fn accepts_only_supported_ai_engine_commands() {
         assert!(is_supported_command("agy --prompt 'Create a quiz'"));
@@ -144,12 +148,18 @@ mod tests {
         assert!(is_supported_command("codex login"));
         assert!(!is_supported_command("rm -rf /"));
     }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn launches_the_preinstalled_macos_terminal() {
+        assert!(terminal_script("echo quiz").starts_with("tell application \"Terminal\""));
+    }
 }
 
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![engine_status, run_in_ghostty])
+        .invoke_handler(tauri::generate_handler![engine_status, run_in_terminal])
         .run(tauri::generate_context!())
         .expect("error while running Ease Quiz");
 }

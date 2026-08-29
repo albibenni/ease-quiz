@@ -1,6 +1,6 @@
 # Ease Quiz
 
-A Tauri wrapper for `agy`, Codex, and Ghostty. Select an AI tool and skill, describe the quiz in plain language, choose an output directory, and launch the resulting command in Ghostty.
+A Tauri wrapper for `agy` and Codex. Select an AI tool and skill, describe the quiz in plain language, choose an output directory, and launch the resulting command in the system terminal.
 
 ## Start
 
@@ -9,7 +9,7 @@ pnpm install
 pnpm tauri dev
 ```
 
-The selected AI tool (`agy` or the Codex CLI) and Ghostty must already be installed. Linux runs Ghostty with `/bin/bash`; macOS uses `/bin/zsh`. If authentication is required, use the matching **Sign in** action to open its normal interactive flow in Ghostty.
+The selected AI tool (`agy` or the Codex CLI) must already be installed. Ease Quiz uses Terminal on macOS and `x-terminal-emulator` on Linux. If authentication is required, use the matching **Sign in** action to open its normal interactive flow in that terminal.
 
 ## Local build tools
 
@@ -31,8 +31,9 @@ changes) without installing it. `make arch-install` also installs build
 dependencies and the resulting package through `pacman`. The package is in
 `aur/`.
 
-`ghostty` and `agy` are optional runtime dependencies: Ease Quiz starts, but
-needs both to launch quiz-generation requests.
+`agy` and the Codex CLI are optional runtime dependencies: Ease Quiz starts, but
+needs one of them to launch quiz-generation requests. A Linux terminal emulator
+that provides `x-terminal-emulator` is also required.
 
 Install the build prerequisites once:
 

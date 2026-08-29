@@ -33,7 +33,7 @@ const translations = {
     status: "Status",
     checking: "Checking agy…",
     unavailable: "agy is not available",
-    ghosttyMissing: "Ghostty is not installed",
+    terminalMissing: "No supported terminal is available",
     ready: "agy is ready",
     needsSignIn: "agy needs sign-in",
     codexUnavailable: "Codex is not available",
@@ -52,14 +52,14 @@ const translations = {
     choose: "Choose…",
     clear: "Clear",
     commandPreview: "Command preview",
-    run: "Run in Ghostty",
+    run: "Generate",
     hint: "The selected AI tool uses the output folder and the source file’s folder as workspaces. It receives the source file path as context and writes Markdown output to the output folder.",
     chooseSource: "Choose a source file before generating.",
-    openingLogin: "Opening Ghostty for sign-in…",
-    opening: "Opening Ghostty…",
-    loginOpened: "Ghostty opened—finish signing in, then refresh.",
-    requestOpened: "Ghostty opened with your request.",
-    openFailed: "Could not open Ghostty",
+    openingLogin: "Opening the terminal for sign-in…",
+    opening: "Opening the terminal…",
+    loginOpened: "The terminal opened—finish signing in, then refresh.",
+    requestOpened: "The terminal opened with your request.",
+    openFailed: "Could not open the terminal",
   },
   it: {
     title: "Ease Quiz",
@@ -75,7 +75,7 @@ const translations = {
     status: "Stato",
     checking: "Verifica di agy…",
     unavailable: "agy non è disponibile",
-    ghosttyMissing: "Ghostty non è installato",
+    terminalMissing: "Nessun terminale supportato è disponibile",
     ready: "agy è pronto",
     needsSignIn: "agy richiede l’accesso",
     codexUnavailable: "Codex non è disponibile",
@@ -94,14 +94,14 @@ const translations = {
     choose: "Scegli…",
     clear: "Cancella",
     commandPreview: "Anteprima del comando",
-    run: "Esegui in Ghostty",
+    run: "Genera",
     hint: "Lo strumento AI selezionato usa la cartella di output e quella del file sorgente come spazi di lavoro. Riceve il percorso del file sorgente come contesto e scrive l’output Markdown nella cartella di output.",
     chooseSource: "Scegli un file sorgente prima di generare.",
-    openingLogin: "Apertura di Ghostty per l’accesso…",
-    opening: "Apertura di Ghostty…",
-    loginOpened: "Ghostty è aperto: completa l’accesso, quindi aggiorna.",
-    requestOpened: "Ghostty è aperto con la tua richiesta.",
-    openFailed: "Impossibile aprire Ghostty",
+    openingLogin: "Apertura del terminale per l’accesso…",
+    opening: "Apertura del terminale…",
+    loginOpened: "Il terminale è aperto: completa l’accesso, quindi aggiorna.",
+    requestOpened: "Il terminale è aperto con la tua richiesta.",
+    openFailed: "Impossibile aprire il terminale",
   },
 } as const;
 const shellQuote = (value: string) => `'${value.replace(/'/g, `'"'"'`)}'`;
@@ -140,7 +140,7 @@ function App() {
     const result = await invoke<{
       agy_available: boolean;
       authenticated: boolean;
-      ghostty_available: boolean;
+      terminal_available: boolean;
       skills: string[];
       codex_available: boolean;
       codex_authenticated: boolean;
@@ -155,7 +155,7 @@ function App() {
         ? result.codex_authenticated
         : result.authenticated;
     setNeedsSignIn(
-      result.ghostty_available && engineAvailable && !authenticated,
+      result.terminal_available && engineAvailable && !authenticated,
     );
     setSettings((current) => ({
       ...current,
@@ -164,8 +164,8 @@ function App() {
         : result.skills[0] || "quiz-master",
     }));
     setStatus(
-      !result.ghostty_available
-        ? t.ghosttyMissing
+      !result.terminal_available
+        ? t.terminalMissing
         : !engineAvailable
           ? settings.engine === "codex"
             ? t.codexUnavailable
@@ -216,7 +216,7 @@ function App() {
     }
     try {
       setStatus(login ? t.openingLogin : t.opening);
-      await invoke("run_in_ghostty", {
+      await invoke("run_in_terminal", {
         command: login
           ? settings.engine === "codex"
             ? "codex login"
